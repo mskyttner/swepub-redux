@@ -437,6 +437,18 @@
                         <xsl:copy-of select="mods:role"/>
                         <!-- 13.1.3. Affiliation -->
                         <xsl:for-each select="mods:affiliation">
+                            <!-- DiVA exports the id of the organisational unit as @xlink:href on the corporate name
+                                 (role pbl). The affiliation text of a personal name is that name's first and last
+                                 namePart joined with ", ". Use the id when exactly one distinct id matches.
+                                 Whitespace is normalized on both sides since gih affiliations contain newlines. -->
+                            <xsl:variable name="affText" select="normalize-space(.)"/>
+                            <xsl:variable name="unitIds"
+                                select="ancestor::mods:mods/mods:name[@type = 'corporate'][string-length(@xlink:href) &gt; 0][(count(mods:namePart) = 1 and normalize-space(mods:namePart) = $affText) or (count(mods:namePart) &gt; 1 and concat(normalize-space(mods:namePart[1]), ', ', normalize-space(mods:namePart[last()])) = $affText)]/@xlink:href"/>
+                            <xsl:variable name="unitId">
+                                <xsl:if test="count($unitIds) &gt;= 1 and count($unitIds[. != $unitIds[1]]) = 0">
+                                    <xsl:value-of select="$unitIds[1]"/>
+                                </xsl:if>
+                            </xsl:variable>
                             <xsl:choose>
                                 <!-- contains instead of starts-with since gih affiliations contain newlines -->
                                 <xsl:when test="contains(.,$org) and string-length($org) > 1">
@@ -458,7 +470,14 @@
                                                 <xsl:text>.se</xsl:text>
                                             </xsl:attribute>
                                             <xsl:attribute name="valueURI">
-                                                <xsl:value-of select="substring-after(.,'GIH, ')"/>
+                                                <xsl:choose>
+                                                    <xsl:when test="string-length($unitId) &gt; 0">
+                                                        <xsl:value-of select="$unitId"/>
+                                                    </xsl:when>
+                                                    <xsl:otherwise>
+                                                        <xsl:value-of select="substring-after(.,'GIH, ')"/>
+                                                    </xsl:otherwise>
+                                                </xsl:choose>
                                             </xsl:attribute>
                                             <xsl:value-of select="substring-after(.,'GIH, ')"/>
                                         </affiliation>

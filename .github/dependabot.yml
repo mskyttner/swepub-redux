@@ -1,0 +1,28 @@
+version: 2
+
+# Dependabot reads this file from the repository's default branch, and opens its pull requests against target-branch.
+# On this fork the images are built from the container branch, so either make it the default branch or move this file there.
+updates:
+  # Action versions in .github/workflows
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: container
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Python dependencies (pyproject.toml pins exact versions; uv.lock is updated with them)
+  - package-ecosystem: uv
+    directory: /
+    target-branch: container
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-and-patch:
+        update-types: [minor, patch]
+
+  # The base image and the DuckDB CLI version in Containerfile are not covered: Dependabot's docker ecosystem only
+  # reads files named Dockerfile, and the CLI version is an ARG.

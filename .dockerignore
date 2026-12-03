@@ -1,0 +1,15 @@
+.git
+.github
+.venv
+venv
+__pycache__
+**/__pycache__
+.pytest_cache
+.idea
+node_modules
+service/vue-client
+swepub.sqlite3*
+cache
+*.pkl
+id_cache.json
+localid_orcid_cache.json

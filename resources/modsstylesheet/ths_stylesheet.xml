@@ -481,6 +481,19 @@
                                             <xsl:value-of select="substring-after(.,', ')"/>
                                         </affiliation>
                                     </xsl:if>
+                                    <!-- Institution-level affiliation: the text is just the institution, matching a corporate name of one namePart. -->
+                                    <xsl:if test="normalize-space(.) = $org and string-length($unitId) &gt; 0">
+                                        <affiliation lang="swe" xsi:type="stringPlusLanguagePlusAuthority">
+                                            <xsl:attribute name="authority">
+                                                <xsl:value-of select="../../mods:recordInfo/mods:recordContentSource"/>
+                                                <xsl:text>.se</xsl:text>
+                                            </xsl:attribute>
+                                            <xsl:attribute name="valueURI">
+                                                <xsl:value-of select="$unitId"/>
+                                            </xsl:attribute>
+                                            <xsl:value-of select="normalize-space(.)"/>
+                                        </affiliation>
+                                    </xsl:if>
                                 </xsl:when>
                                 <xsl:otherwise>
                                     <xsl:element name="affiliation">

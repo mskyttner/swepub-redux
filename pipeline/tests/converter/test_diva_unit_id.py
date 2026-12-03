@@ -112,3 +112,13 @@ def test_research_group_without_href_adds_no_local_id():
         _corporate(None, "KTH MoveAbility", description="Research Group"),
     )
     assert _local_kth_ids(xml) == []
+
+
+def test_institution_level_affiliation_gets_the_institution_id():
+    xml = _record("KTH", _corporate("177", "KTH"))
+    assert _local_kth_ids(xml) == ["177"]
+
+
+def test_institution_level_affiliation_without_a_matching_unit_gets_no_local_id():
+    xml = _record("KTH", _corporate("5995", "KTH", DEPARTMENT))
+    assert _local_kth_ids(xml) == []

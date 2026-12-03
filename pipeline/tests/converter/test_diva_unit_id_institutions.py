@@ -98,3 +98,30 @@ def test_gih_keeps_the_name_without_a_matching_unit():
     affiliation = "Gymnastik- och idrottshögskolan, GIH, Institutionen för rörelse, kultur och samhälle"
     corporate = _corporate("gih", "884003", "Another organisation")
     assert _local_ids("gih", _record("gih", affiliation, corporate)) == ["Institutionen för rörelse, kultur och samhälle"]
+
+
+# An affiliation that is only the institution matches the corporate name of one namePart and gets the institution's id
+ORGS = [
+    ("konstfack", "Konstfack"),
+    ("liu", "Linköpings universitet"),
+    ("ltu", "Luleå tekniska universitet"),
+    ("ri", "RISE"),
+    ("ths", "Teologiska högskolan Stockholm"),
+    ("uniarts", "Stockholms konstnärliga högskola"),
+    ("gih", "Gymnastik- och idrottshögskolan"),
+    ("kkh", "Kungl. Konsthögskolan"),
+    ("nationalmuseum", "Nationalmuseum"),
+    ("naturvardsverket", "Naturvårdsverket"),
+]
+
+
+@pytest.mark.parametrize("code,org", ORGS)
+def test_institution_level_affiliation_gets_the_institution_id(code, org):
+    xml = _record(code, org, _corporate(code, "873250", org))
+    assert _local_ids(code, xml) == ["873250"]
+
+
+@pytest.mark.parametrize("code,org", ORGS)
+def test_institution_level_affiliation_without_a_matching_unit_gets_no_local_id(code, org):
+    xml = _record(code, org, _corporate(code, "873250", "Another organisation"))
+    assert _local_ids(code, xml) == []

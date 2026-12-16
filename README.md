@@ -29,6 +29,8 @@ Expect this to take a few minutes. If you don't specify source(s) you instead ge
 
 To forcibly create a new database, run `uv run python -m pipeline.harvest --force` (or `-f`).
 
+An incremental update clears and rebuilds everything that is derived from the records (clusters, finalized records, the search tables and the statistics): deduplication, merging and the phases after them take most of the run time and are repeated over all records however few were harvested. To pick up changes without that, run `uv run python -m pipeline.harvest --update --skip-derived mdh miun mau`. It harvests and reprocesses records only and leaves the derived tables as they were, so they lag behind (deleted records leave the clusters, but the finalized records and search tables keep them) until the next run without `--skip-derived`.
+
 Run `uv run python -m pipeline.harvest -h` to see all options.
 
 There are no running "services", nor any global state. Each time the pipeline is executed, an sqlite3 database is either created or updated. You may even run more than one harvester (with a different database path) in parallel if you like.

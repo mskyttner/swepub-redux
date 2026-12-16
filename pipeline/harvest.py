@@ -725,6 +725,13 @@ def handle_args():
         default=None,
         help="One of DEV, QA, PROD (default DEV). Overrides SWEPUB_ENV.",
     )
+    parser.add_argument(
+        "--skip-derived",
+        action="store_true",
+        help="With --update: only harvest and reprocess records (phases 1-2). Leaves cluster, finalized, the search tables and the statistics as they are "
+        "and skips deduplication, merging and the other phases that build them (3-7), which are the slow ones. Those tables then lag behind the "
+        "harvested records (deleted records leave the clusters, but finalized and the search tables keep them) until a run without this flag.",
+    )
     parser.add_argument("--skip-unpaywall", action="store_true", help="Skip Unpaywall check")
     parser.add_argument("--skip-autoclassifier", action="store_true", help="Skip autoclassify step")
     parser.add_argument("-s", "--source-file", default=None, help="Source file to use.")
@@ -742,7 +749,10 @@ def handle_args():
         help="Replace source URLs with ones pointing to local OAI-PMH test server (see misc/oai_pmh_server.py), e.g. http://localhost:8383/oai"
     )
 
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.skip_derived and not args.update:
+        parser.error("--skip-derived can only be used with --update")
+    return args
 
 
 if __name__ == "__main__":
@@ -882,8 +892,9 @@ if __name__ == "__main__":
         if incremental:
             with get_connection() as connection:
                 cursor = connection.cursor()
-                for table in TABLES_DELETED_ON_INCREMENTAL_OR_PURGE:
-                    cursor.execute(f"DELETE FROM {table}")
+                if not args.skip_derived:
+                    for table in TABLES_DELETED_ON_INCREMENTAL_OR_PURGE:
+                        cursor.execute(f"DELETE FROM {table}")
                 if args.rebuild:
                     # Like in a full harvest, relearn everything learned from other records
                     # (phase 2 then uses it to reprocess affected records).
@@ -936,35 +947,38 @@ if __name__ == "__main__":
         diff = round(t1 - t0, 2)
         log.info(f"Phase 2 (reprocessing affected records) ran for {diff} seconds")
 
-    t0 = t1 if t1 else time.time()
-    deduplicate()
-    t1 = time.time()
-    diff = round(t1 - t0, 2)
-    log.info(f"Phase 3 (deduplication) ran for {diff} seconds")
+    if args.skip_derived:
+        log.info("--skip-derived: not deduplicating or merging, and not rebuilding the search tables, statistics or Libris dataset (phases 3-7)")
+    else:
+        t0 = t1 if t1 else time.time()
+        deduplicate()
+        t1 = time.time()
+        diff = round(t1 - t0, 2)
+        log.info(f"Phase 3 (deduplication) ran for {diff} seconds")
 
-    t0 = t1
-    merge()
-    t1 = time.time()
-    diff = round(t1 - t0, 2)
-    log.info(f"Phase 4 (merging) ran for {diff} seconds")
+        t0 = t1
+        merge()
+        t1 = time.time()
+        diff = round(t1 - t0, 2)
+        log.info(f"Phase 4 (merging) ran for {diff} seconds")
 
-    t0 = t1
-    generate_search_tables()
-    t1 = time.time()
-    diff = round(t1 - t0, 2)
-    log.info(f"Phase 5 (generate search tables) ran for {diff} seconds")
+        t0 = t1
+        generate_search_tables()
+        t1 = time.time()
+        diff = round(t1 - t0, 2)
+        log.info(f"Phase 5 (generate search tables) ran for {diff} seconds")
 
-    t0 = t1
-    generate_processing_stats()
-    t1 = time.time()
-    diff = round(t1 - t0, 2)
-    log.info(f"Phase 6 (generate processing stats) ran for {diff} seconds")
+        t0 = t1
+        generate_processing_stats()
+        t1 = time.time()
+        diff = round(t1 - t0, 2)
+        log.info(f"Phase 6 (generate processing stats) ran for {diff} seconds")
 
-    t0 = t1
-    generate_libris_dataset()
-    t1 = time.time()
-    diff = round(t1 - t0, 2)
-    log.info(f"Phase 7 (generate LibrisXL dataset) ran for {diff} seconds")
+        t0 = t1
+        generate_libris_dataset()
+        t1 = time.time()
+        diff = round(t1 - t0, 2)
+        log.info(f"Phase 7 (generate LibrisXL dataset) ran for {diff} seconds")
 
     if harvest_cache and not args.purge:
         log.info(f'Sources harvested: {" ".join(harvest_cache["meta"]["sources_succeeded"])}')
